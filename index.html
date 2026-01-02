@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-primary: #0a0a0f;
+            --bg-primary: #000000;
             --bg-secondary: #12121a;
             --bg-tertiary: #1a1a25;
             --bg-card: #16161f;
@@ -104,7 +105,7 @@
             border: 1px solid var(--border-color);
             background: var(--bg-tertiary);
             color: var(--text-secondary);
-            border-radius: 8px;
+            border-radius: 0;
             font-size: 13px;
             font-weight: 500;
             cursor: pointer;
@@ -146,7 +147,7 @@
             width: 3px;
             height: 12px;
             background: var(--accent-blue);
-            border-radius: 2px;
+            border-radius: 0;
         }
 
         .stat-row {
@@ -154,7 +155,7 @@
             justify-content: space-between;
             align-items: center;
             padding: 10px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
         }
 
         .stat-label {
@@ -168,8 +169,13 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .stat-value.positive { color: var(--accent-green); }
-        .stat-value.negative { color: var(--accent-red); }
+        .stat-value.positive {
+            color: var(--accent-green);
+        }
+
+        .stat-value.negative {
+            color: var(--accent-red);
+        }
 
         /* Right Panel - Charts */
         .right-panel {
@@ -199,7 +205,7 @@
         .kpi-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 16px;
+            border-radius: 0;
             padding: 20px;
             transition: all 0.3s ease;
         }
@@ -241,7 +247,7 @@
         .chart-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 16px;
+            border-radius: 0;
             padding: 24px;
         }
 
@@ -299,7 +305,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 6px;
+            border-radius: 0;
             font-weight: 500;
             font-size: 10px;
             transition: transform 0.2s ease;
@@ -321,7 +327,7 @@
         .mc-stat {
             background: var(--bg-tertiary);
             padding: 12px;
-            border-radius: 8px;
+            border-radius: 0;
             text-align: center;
         }
 
@@ -348,7 +354,7 @@
 
         ::-webkit-scrollbar-thumb {
             background: var(--border-color);
-            border-radius: 3px;
+            border-radius: 0;
         }
 
         ::-webkit-scrollbar-thumb:hover {
@@ -368,12 +374,14 @@
             height: 40px;
             border: 3px solid var(--border-color);
             border-top-color: var(--accent-blue);
-            border-radius: 50%;
+            border-radius: 0;
             animation: spin 1s linear infinite;
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         .tab-buttons {
@@ -385,20 +393,22 @@
             padding: 6px 12px;
             background: var(--bg-tertiary);
             border: 1px solid var(--border-color);
-            border-radius: 6px;
+            border-radius: 0;
             color: var(--text-secondary);
             font-size: 12px;
             cursor: pointer;
             transition: all 0.2s ease;
         }
 
-        .tab-btn.active, .tab-btn:hover {
+        .tab-btn.active,
+        .tab-btn:hover {
             background: var(--accent-blue);
             border-color: var(--accent-blue);
             color: white;
         }
     </style>
 </head>
+
 <body>
     <div class="dashboard">
         <!-- Left Panel -->
@@ -407,7 +417,7 @@
                 <div class="logo">QUANTUM</div>
                 <div class="subtitle">Strategy Analytics</div>
             </div>
-            
+
             <div class="strategy-selector">
                 <label>Select Strategy</label>
                 <div class="strategy-buttons" id="strategyButtons">
@@ -502,7 +512,7 @@
                 const text = await response.text();
                 const lines = text.trim().split('\n');
                 const headers = lines[0].split(',');
-                
+
                 tradebookData = [];
                 for (let i = 1; i < lines.length; i++) {
                     const values = lines[i].split(',');
@@ -518,7 +528,7 @@
                         });
                     }
                 }
-                
+
                 initDashboard();
             } catch (error) {
                 console.error('Error loading data:', error);
@@ -534,15 +544,15 @@
         function calculateMetrics(strategy) {
             const returns = getActiveReturns(strategy);
             const values = returns.map(r => r.value);
-            
+
             if (values.length === 0) return {};
-            
+
             const sum = values.reduce((a, b) => a + b, 0);
             const mean = sum / values.length;
             const wins = values.filter(v => v > 0);
             const losses = values.filter(v => v < 0);
             const std = Math.sqrt(values.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / values.length);
-            
+
             // Equity curve
             let equity = 0;
             let maxEquity = 0;
@@ -557,32 +567,32 @@
 
             const capital = strategyData.margins[strategy];
             const sharpe = (mean / std) * Math.sqrt(252);
-            const downside = Math.sqrt(losses.reduce((acc, v) => acc + v*v, 0) / losses.length) || 1;
+            const downside = Math.sqrt(losses.reduce((acc, v) => acc + v * v, 0) / losses.length) || 1;
             const sortino = (mean / downside) * Math.sqrt(252);
 
             return {
                 totalPnL: sum,
                 totalReturn: (sum / capital) * 100,
                 avgDaily: mean,
-                medianDaily: values.sort((a,b) => a-b)[Math.floor(values.length/2)],
+                medianDaily: values.sort((a, b) => a - b)[Math.floor(values.length / 2)],
                 stdDev: std,
                 tradingDays: values.length,
                 bestDay: Math.max(...values),
                 worstDay: Math.min(...values),
-                avgWin: wins.length > 0 ? wins.reduce((a,b)=>a+b,0) / wins.length : 0,
-                avgLoss: losses.length > 0 ? losses.reduce((a,b)=>a+b,0) / losses.length : 0,
+                avgWin: wins.length > 0 ? wins.reduce((a, b) => a + b, 0) / wins.length : 0,
+                avgLoss: losses.length > 0 ? losses.reduce((a, b) => a + b, 0) / losses.length : 0,
                 winRate: (wins.length / values.length) * 100,
                 lossRate: (losses.length / values.length) * 100,
-                profitFactor: losses.length > 0 ? Math.abs(wins.reduce((a,b)=>a+b,0) / losses.reduce((a,b)=>a+b,0)) : 0,
+                profitFactor: losses.length > 0 ? Math.abs(wins.reduce((a, b) => a + b, 0) / losses.reduce((a, b) => a + b, 0)) : 0,
                 sharpe: sharpe,
                 sortino: sortino,
                 maxDD: maxDD,
                 maxDDPct: (maxDD / capital) * 100,
-                calmar: Math.abs(maxDD) > 0 ? (sum / (values.length/252)) / Math.abs(maxDD) : 0,
-                skewness: values.reduce((acc, v) => acc + Math.pow((v - mean)/std, 3), 0) / values.length,
-                kurtosis: values.reduce((acc, v) => acc + Math.pow((v - mean)/std, 4), 0) / values.length - 3,
-                var95: values.sort((a,b) => a-b)[Math.floor(values.length * 0.05)],
-                cvar95: values.sort((a,b) => a-b).slice(0, Math.floor(values.length * 0.05)).reduce((a,b)=>a+b,0) / Math.floor(values.length * 0.05) || 0,
+                calmar: Math.abs(maxDD) > 0 ? (sum / (values.length / 252)) / Math.abs(maxDD) : 0,
+                skewness: values.reduce((acc, v) => acc + Math.pow((v - mean) / std, 3), 0) / values.length,
+                kurtosis: values.reduce((acc, v) => acc + Math.pow((v - mean) / std, 4), 0) / values.length - 3,
+                var95: values.sort((a, b) => a - b)[Math.floor(values.length * 0.05)],
+                cvar95: values.sort((a, b) => a - b).slice(0, Math.floor(values.length * 0.05)).reduce((a, b) => a + b, 0) / Math.floor(values.length * 0.05) || 0,
                 equityCurve: equityCurve
             };
         }
@@ -599,7 +609,7 @@
         function updateStats(strategy) {
             const metrics = calculateMetrics(strategy);
             const container = document.getElementById('statsContainer');
-            
+
             const sections = [
                 {
                     title: 'Performance',
@@ -664,7 +674,7 @@
         function updateKPIs(strategy) {
             const metrics = calculateMetrics(strategy);
             const container = document.getElementById('kpiCards');
-            
+
             const kpis = [
                 { label: 'Total Return', value: metrics.totalReturn.toFixed(1) + '%', change: metrics.totalReturn > 0 ? 'positive' : 'negative' },
                 { label: 'Sharpe Ratio', value: metrics.sharpe.toFixed(2), change: metrics.sharpe > 2 ? 'positive' : 'neutral' },
@@ -683,9 +693,9 @@
         function updateEquityChart(strategy) {
             const metrics = calculateMetrics(strategy);
             const data = metrics.equityCurve;
-            
+
             if (equityChart) equityChart.destroy();
-            
+
             const ctx = document.getElementById('equityChart').getContext('2d');
             const gradient = ctx.createLinearGradient(0, 0, 0, 280);
             gradient.addColorStop(0, 'rgba(0, 212, 170, 0.3)');
@@ -732,9 +742,9 @@
                         y: {
                             display: true,
                             grid: { color: 'rgba(255,255,255,0.03)' },
-                            ticks: { 
+                            ticks: {
                                 color: '#606070',
-                                callback: v => '₹' + (v/100000).toFixed(1) + 'L'
+                                callback: v => '₹' + (v / 100000).toFixed(1) + 'L'
                             }
                         }
                     }
@@ -745,9 +755,9 @@
         function updateDrawdownChart(strategy) {
             const metrics = calculateMetrics(strategy);
             const data = metrics.equityCurve;
-            
+
             if (drawdownChart) drawdownChart.destroy();
-            
+
             const ctx = document.getElementById('drawdownChart').getContext('2d');
             const gradient = ctx.createLinearGradient(0, 0, 0, 280);
             gradient.addColorStop(0, 'rgba(255, 71, 87, 0)');
@@ -799,7 +809,7 @@
         function updateHeatmap(strategy) {
             const returns = getActiveReturns(strategy);
             const monthly = {};
-            
+
             returns.forEach(r => {
                 const [year, month] = r.date.split('-');
                 const key = `${year}-${month}`;
@@ -809,27 +819,27 @@
 
             const years = [...new Set(Object.keys(monthly).map(k => k.split('-')[0]))].sort();
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            
+
             const container = document.getElementById('heatmapContainer');
-            
+
             let html = '<div class="heatmap-grid">';
             html += '<div class="heatmap-header"></div>';
             months.forEach(m => html += `<div class="heatmap-header">${m}</div>`);
-            
+
             years.forEach(year => {
                 html += `<div class="heatmap-year">${year}</div>`;
                 for (let m = 1; m <= 12; m++) {
                     const key = `${year}-${String(m).padStart(2, '0')}`;
                     const value = monthly[key] || 0;
                     const intensity = Math.min(Math.abs(value) / 50000, 1);
-                    const color = value >= 0 
+                    const color = value >= 0
                         ? `rgba(0, 212, 170, ${0.2 + intensity * 0.8})`
                         : `rgba(255, 71, 87, ${0.2 + intensity * 0.8})`;
-                    const display = value === 0 ? '' : (value > 0 ? '+' : '') + (value/1000).toFixed(0) + 'K';
+                    const display = value === 0 ? '' : (value > 0 ? '+' : '') + (value / 1000).toFixed(0) + 'K';
                     html += `<div class="heatmap-cell" style="background: ${color}; color: ${intensity > 0.5 ? '#fff' : '#a0a0b0'}">${display}</div>`;
                 }
             });
-            
+
             html += '</div>';
             container.innerHTML = html;
         }
@@ -840,7 +850,7 @@
             const numDays = 252;
             const paths = [];
             const finalValues = [];
-            
+
             for (let sim = 0; sim < numSims; sim++) {
                 let equity = 0;
                 const path = [0];
@@ -852,20 +862,20 @@
                 paths.push(path);
                 finalValues.push(equity);
             }
-            
+
             finalValues.sort((a, b) => a - b);
             const percentile5 = finalValues[Math.floor(numSims * 0.05)];
             const percentile50 = finalValues[Math.floor(numSims * 0.5)];
             const percentile95 = finalValues[Math.floor(numSims * 0.95)];
-            
+
             if (monteCarloChart) monteCarloChart.destroy();
-            
+
             const ctx = document.getElementById('monteCarloChart').getContext('2d');
-            
+
             // Sample 50 paths for visualization
             const samplePaths = paths.filter((_, i) => i % 20 === 0).slice(0, 50);
-            const labels = Array.from({length: numDays + 1}, (_, i) => i);
-            
+            const labels = Array.from({ length: numDays + 1 }, (_, i) => i);
+
             const datasets = samplePaths.map((path, i) => ({
                 data: path,
                 borderColor: `rgba(74, 158, 255, ${0.1 + Math.random() * 0.2})`,
@@ -893,9 +903,9 @@
                             display: true,
                             title: { display: true, text: 'P/L', color: '#606070' },
                             grid: { color: 'rgba(255,255,255,0.03)' },
-                            ticks: { 
+                            ticks: {
                                 color: '#606070',
-                                callback: v => '₹' + (v/100000).toFixed(1) + 'L'
+                                callback: v => '₹' + (v / 100000).toFixed(1) + 'L'
                             }
                         }
                     }
@@ -946,4 +956,5 @@
         loadData();
     </script>
 </body>
+
 </html>
