@@ -343,6 +343,48 @@
             font-weight: 600;
         }
 
+        /* Correlation Matrix */
+        .correlation-matrix {
+            display: grid;
+            gap: 2px;
+            font-size: 11px;
+        }
+
+        .corr-header {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 8px 4px;
+            font-weight: 600;
+            font-size: 10px;
+        }
+
+        .corr-label {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 10px;
+        }
+
+        .corr-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 10px;
+            min-width: 40px;
+            min-height: 40px;
+        }
+
+        .stat-date {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
         /* Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
@@ -487,6 +529,15 @@
                         <!-- Stats populated by JavaScript -->
                     </div>
                 </div>
+
+                <div class="chart-card full-width" id="correlationCard">
+                    <div class="chart-header">
+                        <div class="chart-title">Strategy Correlation Matrix</div>
+                    </div>
+                    <div class="chart-container heatmap" id="correlationContainer">
+                        <!-- Correlation matrix populated by JavaScript -->
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -565,6 +616,32 @@
                 return { date: r.date, equity, drawdown: dd };
             });
 
+            // Find best and worst day dates
+            const bestDayValue = Math.max(...values);
+            const worstDayValue = Math.min(...values);
+            const bestDayEntry = returns.find(r => r.value === bestDayValue);
+            const worstDayEntry = returns.find(r => r.value === worstDayValue);
+            const bestDayDate = bestDayEntry ? bestDayEntry.date : '';
+            const worstDayDate = worstDayEntry ? worstDayEntry.date : '';
+
+            // Calculate win/loss streaks
+            let currentWinStreak = 0;
+            let currentLossStreak = 0;
+            let maxWinStreak = 0;
+            let maxLossStreak = 0;
+
+            values.forEach(v => {
+                if (v > 0) {
+                    currentWinStreak++;
+                    currentLossStreak = 0;
+                    maxWinStreak = Math.max(maxWinStreak, currentWinStreak);
+                } else if (v < 0) {
+                    currentLossStreak++;
+                    currentWinStreak = 0;
+                    maxLossStreak = Math.max(maxLossStreak, currentLossStreak);
+                }
+            });
+
             const capital = strategyData.margins[strategy];
             const sharpe = (mean / std) * Math.sqrt(252);
             const downside = Math.sqrt(losses.reduce((acc, v) => acc + v * v, 0) / losses.length) || 1;
@@ -577,8 +654,12 @@
                 medianDaily: values.sort((a, b) => a - b)[Math.floor(values.length / 2)],
                 stdDev: std,
                 tradingDays: values.length,
-                bestDay: Math.max(...values),
-                worstDay: Math.min(...values),
+                bestDay: bestDayValue,
+                bestDayDate: bestDayDate,
+                worstDay: worstDayValue,
+                worstDayDate: worstDayDate,
+                maxWinStreak: maxWinStreak,
+                maxLossStreak: maxLossStreak,
                 avgWin: wins.length > 0 ? wins.reduce((a, b) => a + b, 0) / wins.length : 0,
                 avgLoss: losses.length > 0 ? losses.reduce((a, b) => a + b, 0) / losses.length : 0,
                 winRate: (wins.length / values.length) * 100,
@@ -618,8 +699,8 @@
                         { label: 'Total Return %', value: metrics.totalReturn.toFixed(2) + '%', positive: metrics.totalReturn > 0 },
                         { label: 'Avg Daily P/L', value: formatNumber(metrics.avgDaily), positive: metrics.avgDaily > 0 },
                         { label: 'Trading Days', value: metrics.tradingDays },
-                        { label: 'Best Day', value: formatNumber(metrics.bestDay), positive: true },
-                        { label: 'Worst Day', value: formatNumber(metrics.worstDay), positive: false },
+                        { label: 'Best Day', value: formatNumber(metrics.bestDay), positive: true, date: metrics.bestDayDate },
+                        { label: 'Worst Day', value: formatNumber(metrics.worstDay), positive: false, date: metrics.worstDayDate },
                     ]
                 },
                 {
@@ -629,6 +710,13 @@
                         { label: 'Profit Factor', value: metrics.profitFactor.toFixed(2), positive: metrics.profitFactor > 1 },
                         { label: 'Avg Win', value: formatNumber(metrics.avgWin), positive: true },
                         { label: 'Avg Loss', value: formatNumber(metrics.avgLoss), positive: false },
+                    ]
+                },
+                {
+                    title: 'Streaks',
+                    stats: [
+                        { label: 'Longest Win Streak', value: metrics.maxWinStreak + ' days', positive: true },
+                        { label: 'Longest Loss Streak', value: metrics.maxLossStreak + ' days', positive: false },
                     ]
                 },
                 {
@@ -664,7 +752,7 @@
                     ${section.stats.map(stat => `
                         <div class="stat-row">
                             <span class="stat-label">${stat.label}</span>
-                            <span class="stat-value ${stat.positive === true ? 'positive' : stat.positive === false ? 'negative' : ''}">${stat.value}</span>
+                            <span class="stat-value ${stat.positive === true ? 'positive' : stat.positive === false ? 'negative' : ''}">${stat.value}${stat.date ? '<span class="stat-date">' + stat.date + '</span>' : ''}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -928,6 +1016,86 @@
             `;
         }
 
+        // Calculate correlation between two arrays
+        function pearsonCorrelation(arr1, arr2) {
+            const n = Math.min(arr1.length, arr2.length);
+            if (n === 0) return 0;
+
+            const mean1 = arr1.slice(0, n).reduce((a, b) => a + b, 0) / n;
+            const mean2 = arr2.slice(0, n).reduce((a, b) => a + b, 0) / n;
+
+            let num = 0, den1 = 0, den2 = 0;
+            for (let i = 0; i < n; i++) {
+                const d1 = arr1[i] - mean1;
+                const d2 = arr2[i] - mean2;
+                num += d1 * d2;
+                den1 += d1 * d1;
+                den2 += d2 * d2;
+            }
+
+            return den1 * den2 > 0 ? num / Math.sqrt(den1 * den2) : 0;
+        }
+
+        function updateCorrelationMatrix() {
+            const strategies = ['PDH', 'STRAD', 'OB', 'OSDIR', 'IRONFLY'];
+            const container = document.getElementById('correlationContainer');
+            const card = document.getElementById('correlationCard');
+
+            // Only show correlation matrix in COMBINED view
+            if (currentStrategy !== 'COMBINED') {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'block';
+
+            // Get all dates that have data for all strategies
+            const allDates = tradebookData.map(d => d.DATE);
+
+            // Build return arrays for each strategy
+            const returnArrays = {};
+            strategies.forEach(strat => {
+                returnArrays[strat] = tradebookData.map(d => d[strat] || 0);
+            });
+
+            // Calculate correlation matrix
+            const correlations = {};
+            strategies.forEach(s1 => {
+                correlations[s1] = {};
+                strategies.forEach(s2 => {
+                    correlations[s1][s2] = pearsonCorrelation(returnArrays[s1], returnArrays[s2]);
+                });
+            });
+
+            // Render matrix
+            const numCols = strategies.length + 1;
+            let html = `<div class="correlation-matrix" style="grid-template-columns: 60px repeat(${strategies.length}, 1fr);">`;
+
+            // Header row
+            html += '<div class="corr-header"></div>';
+            strategies.forEach(s => html += `<div class="corr-header">${s}</div>`);
+
+            // Data rows
+            strategies.forEach(s1 => {
+                html += `<div class="corr-label">${s1}</div>`;
+                strategies.forEach(s2 => {
+                    const corr = correlations[s1][s2];
+                    const absCorr = Math.abs(corr);
+                    let color;
+                    if (s1 === s2) {
+                        color = 'rgba(74, 158, 255, 0.8)'; // Diagonal - blue
+                    } else if (corr >= 0) {
+                        color = `rgba(0, 212, 170, ${0.2 + absCorr * 0.6})`; // Positive - green
+                    } else {
+                        color = `rgba(255, 71, 87, ${0.2 + absCorr * 0.6})`; // Negative - red
+                    }
+                    html += `<div class="corr-cell" style="background: ${color}; color: ${absCorr > 0.4 ? '#fff' : '#a0a0b0'}">${corr.toFixed(2)}</div>`;
+                });
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
         function updateDashboard(strategy) {
             currentStrategy = strategy;
             document.getElementById('chartTitle').textContent = strategy + ' Strategy';
@@ -937,6 +1105,7 @@
             updateDrawdownChart(strategy);
             updateHeatmap(strategy);
             runMonteCarlo();
+            updateCorrelationMatrix();
         }
 
         function initDashboard() {
